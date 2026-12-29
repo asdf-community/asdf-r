@@ -57,7 +57,10 @@ construct_configure_options() {
 os_based_configure_options() {
   local configure_options=""
 
-  configure_options=""
+  # RStudio on macOS can't start a session without libR.dylib
+  if [ "$(uname -s)" = "Darwin" ]; then
+    configure_options="--enable-R-shlib"
+  fi
 
   echo "$configure_options"
 }
