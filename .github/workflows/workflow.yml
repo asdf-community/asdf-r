@@ -29,10 +29,22 @@ jobs:
       - name: Check that gfortran is available
         run: gfortran --version
 
-      - name: asdf_plugin_test
-        uses: asdf-vm/actions/plugin-test@v4
-        with:
-          command: R --version
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up asdf
+        uses: asdf-vm/actions/setup@v4
+
+      # `asdf plugin test` requires a bin/download callback, which this plugin
+      # doesn't have, so we run the equivalent steps on the checked out code.
+      - name: Test plugin
+        run: |
+          mkdir -p "$ASDF_DATA_DIR/plugins"
+          cp -R "$GITHUB_WORKSPACE" "$ASDF_DATA_DIR/plugins/r"
+          asdf list all r
+          version="$(asdf latest r)"
+          asdf install r "$version"
+          ASDF_R_VERSION="$version" asdf exec R --version
 
   lint:
     runs-on: ubuntu-latest
