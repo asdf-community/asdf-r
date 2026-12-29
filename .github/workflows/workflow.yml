@@ -9,6 +9,7 @@ on:
 jobs:
   plugin_test:
     strategy:
+      fail-fast: false
       matrix:
         os:
           - macos-latest
@@ -23,32 +24,37 @@ jobs:
 
       - name: Install macOS system packages
         if: runner.os == 'macOS'
-        run: brew install gcc xz libxt cairo
+        run: brew install gcc xz libxt cairo pcre2
 
-      - name: Symlink gfortran on the macOS runners
-        if: runner.os == 'macOS'
+      - name: Check that gfortran is available
+        run: gfortran --version
+
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up asdf
+        uses: asdf-vm/actions/setup@v4
+
+      # `asdf plugin test` requires a bin/download callback, which this plugin
+      # doesn't have, so we run the equivalent steps on the checked out code.
+      - name: Test plugin
         run: |
-          # make sure gfortran is available
-          # https://github.com/actions/virtual-environments/issues/2524
-          sudo ln -s /usr/local/bin/gfortran-11 /usr/local/bin/gfortran
-          sudo mkdir /usr/local/gfortran
-          sudo ln -s /usr/local/Cellar/gcc@11/*/lib/gcc/11 /usr/local/gfortran/lib
-          gfortran --version
-
-      - name: asdf_plugin_test
-        uses: asdf-vm/actions/plugin-test@v1
-        with:
-          command: R --version
+          mkdir -p "$ASDF_DATA_DIR/plugins"
+          cp -R "$GITHUB_WORKSPACE" "$ASDF_DATA_DIR/plugins/r"
+          asdf list all r
+          version="$(asdf latest r)"
+          asdf install r "$version"
+          ASDF_R_VERSION="$version" asdf exec R --version
 
   lint:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
 
       - name: Install ShellCheck
-        run: brew install shellcheck
+        run: sudo apt-get update && sudo apt-get install --yes shellcheck
 
       - name: Run ShellCheck
         run: make lint
@@ -58,10 +64,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
 
       - name: Install shfmt
-        run: brew install shfmt
+        run: sudo apt-get update && sudo apt-get install --yes shfmt
 
       - name: Run shfmt
         run: make fmt-check
