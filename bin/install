@@ -65,12 +65,29 @@ os_based_configure_options() {
 # Homebrew's prefix (/opt/homebrew on Apple Silicon) isn't on the default
 # compiler search path, so configure can't find e.g. lzma.h or pcre2.h.
 # User-supplied CPPFLAGS/LDFLAGS come first so they still take precedence.
+# R's configure only falls back to /usr/local when these variables are unset,
+# so we have to keep that default ourselves when we set them.
+# R_CONFIGURE_OPTIONS means "use only my options", so we add nothing then.
 set_os_build_flags() {
+  if [ "$R_CONFIGURE_OPTIONS" != "" ]; then
+    return
+  fi
+
   if [ "$(uname -s)" = "Darwin" ] && command -v brew >/dev/null 2>&1; then
     local brew_prefix
     brew_prefix="$(brew --prefix)"
-    export CPPFLAGS="${CPPFLAGS:+$CPPFLAGS }-I$brew_prefix/include"
-    export LDFLAGS="${LDFLAGS:+$LDFLAGS }-L$brew_prefix/lib"
+
+    if [ "${CPPFLAGS+set}" = "set" ]; then
+      export CPPFLAGS="${CPPFLAGS:+$CPPFLAGS }-I$brew_prefix/include"
+    else
+      export CPPFLAGS="-I$brew_prefix/include -I/usr/local/include"
+    fi
+
+    if [ "${LDFLAGS+set}" = "set" ]; then
+      export LDFLAGS="${LDFLAGS:+$LDFLAGS }-L$brew_prefix/lib"
+    else
+      export LDFLAGS="-L$brew_prefix/lib -L/usr/local/lib"
+    fi
   fi
 }
 

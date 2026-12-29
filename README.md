@@ -65,7 +65,9 @@ brew install xquartz
 
 ### Missing library errors (liblzma, pcre2, etc.)
 
-If installation fails with errors about missing libraries like `liblzma` or `pcre2`, set the compiler flags to point to the Homebrew installation paths:
+On macOS, the plugin adds the Homebrew paths to `CPPFLAGS` and `LDFLAGS` automatically when `brew` is available. Any values you set yourself are kept and take precedence. R also stores these flags in `etc/Makeconf`, so they apply to packages you compile later.
+
+The plugin does not add the Homebrew paths when `R_CONFIGURE_OPTIONS` is set. In that case, or if installation still fails with errors about missing libraries like `liblzma` or `pcre2`, set the compiler flags yourself:
 
 ```bash
 export CPPFLAGS="-I$(brew --prefix xz)/include -I$(brew --prefix pcre2)/include"
