@@ -35,7 +35,9 @@ When installing R using `asdf install`, you can pass custom configure options wi
 
 ### Building R Shared Library
 
-RStudio (and some other libs) requires building R shared library. In order to do that pass an extra configure option to `asdf install`:
+RStudio (and some other libs) requires building R shared library. On macOS the plugin does this by default; to turn it off, set `R_EXTRA_CONFIGURE_OPTIONS=--disable-R-shlib`. The default doesn't apply when you set `R_CONFIGURE_OPTIONS`.
+
+On other systems, pass an extra configure option to `asdf install`:
 
 ```bash
 R_EXTRA_CONFIGURE_OPTIONS=--enable-R-shlib asdf install r <version>
@@ -45,6 +47,23 @@ maybe you'll need Cairo as well:
 
 ```bash
 R_EXTRA_CONFIGURE_OPTIONS='--enable-R-shlib --with-cairo' asdf install r <version>
+```
+
+### Using RStudio on macOS
+
+Open RStudio from your project directory, so that it uses the R version set in `.tool-versions`:
+
+```bash
+open -na RStudio --env RSTUDIO_WHICH_R="$(asdf which R)"
+```
+
+Don't point `RSTUDIO_WHICH_R` to the asdf shim (`~/.asdf/shims/R`): apps started with `open` don't get your shell's `PATH` or current directory, which the shim needs.
+
+RStudio needs the R shared library. If you installed an R version before the plugin enabled it by default on macOS, reinstall that version. This also removes the packages installed in its library:
+
+```bash
+asdf uninstall r <version>
+asdf install r <version>
 ```
 
 ## Troubleshooting
