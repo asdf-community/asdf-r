@@ -9,6 +9,7 @@ on:
 jobs:
   plugin_test:
     strategy:
+      fail-fast: false
       matrix:
         os:
           - macos-latest
@@ -23,20 +24,13 @@ jobs:
 
       - name: Install macOS system packages
         if: runner.os == 'macOS'
-        run: brew install gcc xz libxt cairo
+        run: brew install gcc xz libxt cairo pcre2
 
-      - name: Symlink gfortran on the macOS runners
-        if: runner.os == 'macOS'
-        run: |
-          # make sure gfortran is available
-          # https://github.com/actions/virtual-environments/issues/2524
-          sudo ln -s /usr/local/bin/gfortran-11 /usr/local/bin/gfortran
-          sudo mkdir /usr/local/gfortran
-          sudo ln -s /usr/local/Cellar/gcc@11/*/lib/gcc/11 /usr/local/gfortran/lib
-          gfortran --version
+      - name: Check that gfortran is available
+        run: gfortran --version
 
       - name: asdf_plugin_test
-        uses: asdf-vm/actions/plugin-test@v1
+        uses: asdf-vm/actions/plugin-test@v4
         with:
           command: R --version
 
@@ -45,10 +39,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
 
       - name: Install ShellCheck
-        run: brew install shellcheck
+        run: sudo apt-get update && sudo apt-get install --yes shellcheck
 
       - name: Run ShellCheck
         run: make lint
@@ -58,10 +52,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
 
       - name: Install shfmt
-        run: brew install shfmt
+        run: sudo apt-get update && sudo apt-get install --yes shfmt
 
       - name: Run shfmt
         run: make fmt-check
